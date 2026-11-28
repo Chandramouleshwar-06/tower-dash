@@ -1,0 +1,32 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build Tower Dash",
+            "type": "shell",
+            "command": "${workspaceFolder}/toolchain/mingw64/bin/mingw32-make.exe",
+            "args": ["-j4"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": { "PATH": "${workspaceFolder}/toolchain/mingw64/bin;${env:PATH}" }
+            },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Run Tower Dash",
+            "type": "shell",
+            "command": "${workspaceFolder}/main.exe",
+            "options": { "cwd": "${workspaceFolder}" },
+            "dependsOn": "Build Tower Dash",
+            "problemMatcher": []
+        },
+        {
+            "label": "Regenerate assets + levels",
+            "type": "shell",
+            "command": "python generate_assets.py; python generate_sounds.py; python tools/build_levels.py; python tools/check_levels.py",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        }
+    ]
+}

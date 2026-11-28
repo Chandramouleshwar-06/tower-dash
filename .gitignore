@@ -1,0 +1,16 @@
+# Bundled third-party SDKs (download separately, see README)
+toolchain/
+SFML/
+
+# Build output and runtime DLLs
+build/
+*.exe
+*.dll
+*.o
+*.d
+
+# Personal save data
+save.txt
+
+# Python
+__pycache__/
