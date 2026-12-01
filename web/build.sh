@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 OUT=web/dist
 mkdir -p "$OUT"
 
-emcc -std=c++17 -O2 -fexceptions \
+em++ -std=c++17 -O2 -fexceptions \
   src/*.cpp web/sfml-shim/shim.cpp \
   -I web/sfml-shim/include \
   -sUSE_SDL=2 -sUSE_SDL_IMAGE=2 -sSDL2_IMAGE_FORMATS='["png"]' -sUSE_SDL_TTF=2 -sUSE_SDL_MIXER=2 \
