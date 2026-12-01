@@ -5,6 +5,10 @@
 #include <cmath>
 #include <iostream>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 namespace {
 constexpr float kViewW = 1280.f;
 constexpr float kViewH = 720.f;
@@ -326,45 +330,57 @@ int Game::run() {
         } else setState(State::MainMenu);
     }
 
-    sf::Clock clock;
-    const bool fixedStep = !opt_.screenshot.empty();
-    while (window_.isOpen()) {
-        float dt = clock.restart().asSeconds();
-        if (fixedStep) dt = 1.f / 60.f;
-        dt = std::min(dt, 1.f / 30.f);  // avoid huge steps after a stall
-        fps_ += ((dt > 0.f ? 1.f / dt : 60.f) - fps_) * 0.05f;
-
-        jumpPressed_ = dashPressed_ = false;
-        while (const std::optional event = window_.pollEvent()) handleEvent(*event);
-        if (!window_.isOpen()) break;
-
-        update(dt);
-        render();
-        ++frameCount_;
-        if (fixedStep && frameCount_ >= opt_.frames) {
-            sf::Texture shot;
-            if (shot.resize(window_.getSize())) {
-                shot.update(window_);
-                if (shot.copyToImage().saveToFile(opt_.screenshot))
-                    std::cout << "screenshot saved: " << opt_.screenshot << "\n";
-            }
-            if (player_ && (state_ == State::Playing || state_ == State::BossIntro)) {
-                sf::Vector2f pf = player_->feet();
-                std::cout << "player feet=(" << pf.x << "," << pf.y << ") state=" << player_->stateName()
-                          << " deaths=" << deaths_ << " level=" << level_.stem
-                          << " dash=" << player_->hasDash << " walljump=" << player_->hasWallJump;
-                if (boss_)
-                    std::cout << " bossHP=" << boss_->hp() << "/" << boss_->maxHp()
-                              << " bossDefeated=" << boss_->defeated();
-                std::cout << "\n";
-            }
-            window_.close();
-            break;
-        }
-        window_.display();
+    clock_.restart();
+#ifdef __EMSCRIPTEN__
+    // the browser drives the loop (one frame per requestAnimationFrame)
+    emscripten_set_main_loop_arg([](void* g) { static_cast<Game*>(g)->frame(); }, this, 0, true);
+    return 0;
+#else
+    while (frame()) {
     }
     save_.save();
     return 0;
+#endif
+}
+
+// One iteration of the main loop. Returns false once the game should exit.
+bool Game::frame() {
+    if (!window_.isOpen()) return false;
+    const bool fixedStep = !opt_.screenshot.empty();
+    float dt = clock_.restart().asSeconds();
+    if (fixedStep) dt = 1.f / 60.f;
+    dt = std::min(dt, 1.f / 30.f);  // avoid huge steps after a stall
+    fps_ += ((dt > 0.f ? 1.f / dt : 60.f) - fps_) * 0.05f;
+
+    jumpPressed_ = dashPressed_ = false;
+    while (const std::optional event = window_.pollEvent()) handleEvent(*event);
+    if (!window_.isOpen()) return false;
+
+    update(dt);
+    render();
+    ++frameCount_;
+    if (fixedStep && frameCount_ >= opt_.frames) {
+        sf::Texture shot;
+        if (shot.resize(window_.getSize())) {
+            shot.update(window_);
+            if (shot.copyToImage().saveToFile(opt_.screenshot))
+                std::cout << "screenshot saved: " << opt_.screenshot << "\n";
+        }
+        if (player_ && (state_ == State::Playing || state_ == State::BossIntro)) {
+            sf::Vector2f pf = player_->feet();
+            std::cout << "player feet=(" << pf.x << "," << pf.y << ") state=" << player_->stateName()
+                      << " deaths=" << deaths_ << " level=" << level_.stem
+                      << " dash=" << player_->hasDash << " walljump=" << player_->hasWallJump;
+            if (boss_)
+                std::cout << " bossHP=" << boss_->hp() << "/" << boss_->maxHp()
+                          << " bossDefeated=" << boss_->defeated();
+            std::cout << "\n";
+        }
+        window_.close();
+        return false;
+    }
+    window_.display();
+    return true;
 }
 
 void Game::handleEvent(const sf::Event& ev) {
@@ -480,7 +496,9 @@ std::vector<ui::Button> Game::currentButtons() const {
             b.push_back(centred(430.f, "TUTORIAL"));
             b.push_back(centred(484.f, "SETTINGS"));
             b.push_back(centred(538.f, "CREDITS"));
+#ifndef __EMSCRIPTEN__  // a browser tab has nothing to quit to
             b.push_back(centred(592.f, "QUIT"));
+#endif
             break;
         case State::LevelSelect:
             for (int i = 0; i < 3; ++i)
@@ -501,7 +519,9 @@ std::vector<ui::Button> Game::currentButtons() const {
             b.push_back(centred(310.f, inTutorial_ ? "RESTART TUTORIAL" : "RESTART TOWER"));
             b.push_back(centred(370.f, "LEVEL SELECT"));
             b.push_back(centred(430.f, "MAIN MENU"));
+#ifndef __EMSCRIPTEN__
             b.push_back(centred(490.f, "QUIT GAME"));
+#endif
             break;
         case State::TowerClear:
             b.push_back(centred(540.f, tower_ < 3 ? "NEXT TOWER" : "CREDITS"));

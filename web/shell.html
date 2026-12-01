@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Dash</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0a14; color: #dfe6f0; overflow: hidden;
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; }
+  /* 16:9 box that fits the window; the canvas backbuffer stays 1280x720 */
+  #stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+    background: #000; }
+  canvas#canvas { display: block; width: 100% !important; height: 100% !important; outline: none;
+    image-rendering: pixelated; }
+  #overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 18px; background: rgba(6, 6, 14, .92); text-align: center; padding: 24px; }
+  #overlay h1 { margin: 0; font-size: clamp(28px, 6vw, 56px); letter-spacing: .08em; color: #5ae6d6; }
+  #overlay p { margin: 0; max-width: 560px; color: #b4bed2; }
+  #play { font: inherit; font-size: 18px; font-weight: 600; padding: 12px 36px; border-radius: 6px; cursor: pointer;
+    background: #3c968c; color: #fff; border: 2px solid #aaffef; }
+  #play:disabled { opacity: .5; cursor: progress; }
+  #play:not(:disabled):hover { background: #48b0a4; }
+  kbd { padding: 1px 6px; border: 1px solid #5a6a80; border-radius: 4px; background: #182030; font-size: 12px; }
+  #controls { font-size: 13px; line-height: 2; }
+  #status { font-size: 13px; color: #8090a8; min-height: 1.5em; }
+  #links { position: fixed; right: 12px; bottom: 8px; font-size: 12px; }
+  #links a { color: #8090a8; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="overlay">
+    <h1>TOWER DASH</h1>
+    <p>A steampunk vertical platformer. Climb three towers, beat a boss at the top of each, and chase gold medal times.</p>
+    <div id="controls">
+      <kbd>&larr;</kbd> <kbd>&rarr;</kbd> run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>&uarr;</kbd> <kbd>&darr;</kbd> climb
+      &nbsp; <kbd>X</kbd>/<kbd>Shift</kbd> dash &nbsp; <kbd>Esc</kbd> pause &nbsp; <kbd>R</kbd> restart
+      &nbsp; <kbd>F1</kbd> hitboxes
+    </div>
+    <button id="play" disabled>Loading&hellip;</button>
+    <div id="status"></div>
+  </div>
+</div>
+<div id="links"><a href="https://github.com/Chandramouleshwar-06/tower-dash">Source on GitHub</a></div>
+
+<script>
+  var overlay = document.getElementById('overlay');
+  var playBtn = document.getElementById('play');
+  var statusEl = document.getElementById('status');
+  var canvas = document.getElementById('canvas');
+  canvas.addEventListener('webglcontextlost', function (e) {
+    statusEl.textContent = 'The graphics context was lost. Reload the page.';
+    e.preventDefault();
+  });
+
+  var Module = {
+    canvas: canvas,
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.warn(t); },
+    setStatus: function (t) {
+      var m = /\((\d+(?:\.\d+)?)\/(\d+)\)/.exec(t || '');
+      statusEl.textContent = m ? 'Downloading ' + Math.round(100 * m[1] / m[2]) + '%' : (t || '');
+    },
+    onRuntimeInitialized: function () {
+      statusEl.textContent = '';
+      playBtn.disabled = false;
+      playBtn.textContent = 'Click to play';
+    },
+    onAbort: function () { statusEl.textContent = 'Tower Dash crashed. Reload the page to try again.'; }
+  };
+
+  // Browsers only allow audio after a click, so the game starts from this button.
+  playBtn.addEventListener('click', function () {
+    overlay.style.display = 'none';
+    canvas.focus();
+    Module.callMain([]);
+  });
+
+  // Fallback: resume suspended audio on the next interaction.
+  ['pointerdown', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function () {
+      var ctx = Module.SDL2 && Module.SDL2.audioContext;
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    });
+  });
+
+  // Keep arrow keys / space from scrolling the page.
+  window.addEventListener('keydown', function (e) {
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+  }, { passive: false });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

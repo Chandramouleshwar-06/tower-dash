@@ -42,6 +42,7 @@ public:
 
     explicit Game(Options opt);
     int run();
+    bool frame();  // one main-loop iteration; false when the game should exit
 
 private:
     enum class State { MainMenu, LevelSelect, Settings, Playing, Paused, BossIntro, TowerClear, Credits };
@@ -106,6 +107,7 @@ private:
     Assets assets_;
     SaveData save_;
     sf::RenderWindow window_;
+    sf::Clock clock_;
     sf::View camera_, uiView_;
     std::unique_ptr<Audio> audio_;
     Particles fx_;

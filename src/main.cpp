@@ -59,6 +59,12 @@ int main(int argc, char** argv) {
         }
     }
 
+#ifdef __EMSCRIPTEN__
+    // the browser main loop outlives main(), so the game must not live on its stack
+    static Game* game = new Game(opt);
+    return game->run();
+#else
     Game game(opt);
     return game.run();
+#endif
 }

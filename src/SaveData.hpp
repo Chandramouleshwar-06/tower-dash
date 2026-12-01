@@ -1,10 +1,15 @@
 // SaveData.hpp - persistent progress + settings stored in save.txt (key=value).
+// The browser build keeps the same text in localStorage instead.
 #pragma once
 
 #include <array>
 #include <fstream>
 #include <sstream>
 #include <string>
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 struct SaveData {
     static constexpr int kTowers = 3;
@@ -25,8 +30,14 @@ struct SaveData {
     bool readOnly = false;     // test runs never touch save.txt
 
     void load(const std::string& path = "save.txt") {
+#ifdef __EMSCRIPTEN__
+        (void)path;
+        std::istringstream in(emscripten_run_script_string(
+            "(function(){try{return localStorage.getItem('towerdash_save')||''}catch(e){return ''}})()"));
+#else
         std::ifstream in(path);
         if (!in) return;
+#endif
         std::string line;
         while (std::getline(in, line)) {
             auto eq = line.find('=');
@@ -54,7 +65,12 @@ struct SaveData {
 
     void save(const std::string& path = "save.txt") const {
         if (readOnly) return;
+#ifdef __EMSCRIPTEN__
+        (void)path;
+        std::ostringstream out;
+#else
         std::ofstream out(path);
+#endif
         out << "unlocked=" << unlocked << "\n"
             << "dash=" << hasDash << "\n"
             << "walljump=" << hasWallJump << "\n"
@@ -68,6 +84,9 @@ struct SaveData {
                 << "cogs" << (i + 1) << "=" << cogMask[i] << "\n"
                 << "cleared" << (i + 1) << "=" << cleared[i] << "\n";
         }
+#ifdef __EMSCRIPTEN__
+        EM_ASM({ try { localStorage.setItem('towerdash_save', UTF8ToString($0)); } catch (e) {} }, out.str().c_str());
+#endif
     }
 
 private:

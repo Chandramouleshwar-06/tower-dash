@@ -1,9 +1,9 @@
 # Bundled third-party SDKs (download separately, see README)
-toolchain/
-SFML/
+/toolchain/
+/SFML/
 
 # Build output and runtime DLLs
-build/
+/build/
 *.exe
 *.dll
 *.o
@@ -14,3 +14,6 @@ save.txt
 
 # Python
 __pycache__/
+
+# Browser build output
+web/dist/
