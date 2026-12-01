@@ -2,6 +2,8 @@
 
 A steampunk vertical platformer in C++17 / SFML 3.0. Climb three themed towers (Factory, Foundry and Server Farm), beat a boss at the top of each, and chase gold medal times.
 
+**[Play in the browser](https://chandramouleshwar-06.github.io/tower-dash/)**, no install needed.
+
 ## Build and run
 
 ```powershell
@@ -19,6 +21,17 @@ Once set up, the project is self-contained:
 - **Toolchain:** `toolchain/` holds WinLibs GCC 14.2.0 UCRT, the compiler the SFML 3.0.0 binaries were built with.
 - **SFML:** `SFML/` holds SFML 3.0.0.
 - **Runtime DLLs:** the SFML and GCC DLLs sit next to `main.exe`.
+
+## Browser version
+
+The same C++ sources also compile to WebAssembly with [Emscripten](https://emscripten.org/). SFML has no web target, so `web/sfml-shim/` provides a small stand-in for the parts of SFML 3 the game uses, built on SDL2, WebGL2, SDL_ttf and SDL_mixer. In the browser, progress is saved to `localStorage` instead of `save.txt`.
+
+```bash
+bash web/build.sh                 # needs emsdk activated; output in web/dist
+python -m http.server -d web/dist # then open http://localhost:8000
+```
+
+Every push to `main` rebuilds the web version and deploys it to GitHub Pages (`.github/workflows/deploy.yml`).
 
 ## Controls
 
